@@ -9,7 +9,8 @@
 	$: siteConfig = data?.siteConfig;
 	$: subdomainData = data?.subdomainData;
 	$: effectiveOrigin = subdomainData?.origin || data?.hostInfo?.origin || $page.url.origin;
-	$: langQuery = $page.url.searchParams.has('lang') ? `?lang=${$page.url.searchParams.get('lang')}` : '';
+	$: requestedLang = $page.url.searchParams.get('lang');
+	$: langQuery = requestedLang && requestedLang !== 'cs' ? `?lang=${requestedLang}` : '';
 	$: canonicalUrl = $page.data?.canonicalOrigin
 		? `${$page.data.canonicalOrigin}${$page.url.pathname}${langQuery}`
 		: `${effectiveOrigin}${$page.url.pathname}${langQuery}`;
@@ -34,12 +35,13 @@
 	/>
 	<meta property="og:site_name" content={siteConfig?.title || 'KubiV'} />
 	<meta property="og:locale" content={$page.url.searchParams.get('lang') === 'en' ? 'en_US' : 'cs_CZ'} />
+	<link rel="icon" href="/favicon.ico" sizes="any" />
 	{#if siteConfig?.favicon?.svg}
 		<link rel="icon" type="image/svg+xml" href={siteConfig.favicon.svg} />
 	{/if}
 	{#if siteConfig?.favicon?.png}
 		<link
-			rel={siteConfig?.favicon?.svg ? 'alternate icon' : 'icon'}
+			rel="icon"
 			type="image/png"
 			sizes="64x64"
 			href={siteConfig.favicon.png}

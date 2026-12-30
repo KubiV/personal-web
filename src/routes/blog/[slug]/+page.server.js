@@ -29,7 +29,11 @@ export async function load({ params, url, locals }) {
 		if (postCategorySlugs.includes(subCatSlug)) {
 			canonicalOrigin = subdomainData.origin;
 		} else {
-			canonicalOrigin = subdomainData.baseOrigin;
+			const mainUrl = subdomainData.mainSiteUrl;
+			canonicalOrigin =
+				typeof mainUrl === 'string' && /^https?:\/\//i.test(mainUrl)
+					? mainUrl.replace(/\/+$/, '')
+					: subdomainData.baseOrigin;
 		}
 	} else if (
 		siteConfig?.subdomains &&

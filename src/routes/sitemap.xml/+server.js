@@ -1,4 +1,4 @@
-import { getAllPosts, getAllCategories, getPostsByCategory } from '$lib/server/content';
+import { getAllPosts, getAllCategories, getPostsByCategory, slugifyCategory } from '$lib/server/content';
 import { getSiteConfig } from '$lib/server/config.js';
 
 export const prerender = false;
@@ -8,24 +8,49 @@ export async function GET({ url, locals }) {
 	const subdomainData = locals?.subdomainData;
 	const hostInfo = locals?.hostInfo;
 
-	const origin = subdomainData
+	const rawOrigin = subdomainData
 		? subdomainData.origin
 		: process.env.PUBLIC_SITE_URL ||
 			process.env.ORIGIN ||
 			(hostInfo?.hostname && hostInfo.hostname !== 'localhost' ? hostInfo.origin : null) ||
 			siteConfig?.url ||
 			url.origin;
+	const origin = String(rawOrigin).replace(/\/+$/, '');
 
 	const subdomainCategory = subdomainData?.category || null;
-	const [posts, categories] = await Promise.all([
+	const [rawPosts, rawCategories] = await Promise.all([
 		subdomainCategory ? getPostsByCategory(subdomainCategory) : getAllPosts(),
 		getAllCategories(subdomainCategory)
 	]);
 
+	// Na hlavním webu vyřadíme ze sitemapy články a kategorie, jejichž kanonická doména je na subdoméně
+	const subdomainCategorySlugs = new Set();
+	if (!subdomainData && siteConfig?.subdomains) {
+		for (const [subKey, subRule] of Object.entries(siteConfig.subdomains)) {
+			if (subKey === '_comment' || !subRule || typeof subRule !== 'object') continue;
+			subdomainCategorySlugs.add(slugifyCategory(subRule.category || subKey));
+		}
+	}
+
+	const posts =
+		!subdomainData && subdomainCategorySlugs.size > 0
+			? rawPosts.filter(
+					(post) =>
+						!(post.categories || []).some((c) => subdomainCategorySlugs.has(slugifyCategory(c)))
+				)
+			: rawPosts;
+
+	// Vyřadíme kategorie patřící na subdoménu a málo obsazené archivy (< 2 články), aby se neplýtvalo crawl budgetem
+	const categories = rawCategories.filter((cat) => {
+		if (!subdomainData && subdomainCategorySlugs.has(cat.slug)) return false;
+		const postCount = cat.count ?? cat.posts?.length ?? 0;
+		return postCount >= 2;
+	});
+
 	const latestPostDate = posts.length > 0 ? posts[0].date : null;
 
 	const staticPages = [
-		{ loc: '', lastmod: latestPostDate, changefreq: 'daily', priority: '1.0' },
+		{ loc: '/', lastmod: latestPostDate, changefreq: 'daily', priority: '1.0' },
 		{ loc: '/blog', lastmod: latestPostDate, changefreq: 'daily', priority: '0.9' },
 		{ loc: '/category', lastmod: latestPostDate, changefreq: 'weekly', priority: '0.7' },
 		{ loc: '/about', lastmod: null, changefreq: 'monthly', priority: '0.7' }
@@ -57,10 +82,10 @@ ${posts
 		const hasMultipleLangs = post.languages && post.languages.length > 1;
 		const alternates = hasMultipleLangs
 			? post.languages
-					.map(
-						(l) =>
-							`    <xhtml:link rel="alternate" hreflang="${l}" href="${origin}/blog/${post.slug}?lang=${l}" />`
-					)
+					.map((l) => {
+						const href = l === 'cs' ? `${origin}/blog/${post.slug}` : `${origin}/blog/${post.slug}?lang=${l}`;
+						return `    <xhtml:link rel="alternate" hreflang="${l}" href="${href}" />`;
+					})
 					.concat([
 						`    <xhtml:link rel="alternate" hreflang="x-default" href="${origin}/blog/${post.slug}" />`
 					])

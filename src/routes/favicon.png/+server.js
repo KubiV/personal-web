@@ -17,6 +17,7 @@ export async function GET({ locals }) {
 			: []),
 		resolveLocalAssetFile(siteConfig?.favicon?.png),
 		path.join(contentDir, 'assets', 'favicon.png'),
+		path.resolve('build/client/favicon-default.png'),
 		path.resolve('static/favicon-default.png')
 	].filter(Boolean);
 

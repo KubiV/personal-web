@@ -18,6 +18,7 @@ export async function GET({ locals }) {
 		path.join(contentDir, 'assets', 'favicon.ico'),
 		resolveLocalAssetFile(siteConfig?.favicon?.png),
 		path.join(contentDir, 'assets', 'favicon.png'),
+		path.resolve('build/client/favicon-default.png'),
 		path.resolve('static/favicon-default.png')
 	].filter(Boolean);
 
@@ -25,9 +26,12 @@ export async function GET({ locals }) {
 		if (fs.existsSync(candidate)) {
 			try {
 				const buffer = await fs.promises.readFile(candidate);
+				const contentType = candidate.toLowerCase().endsWith('.png')
+					? 'image/png'
+					: 'image/x-icon';
 				return new Response(buffer, {
 					headers: {
-						'Content-Type': 'image/x-icon',
+						'Content-Type': contentType,
 						'Cache-Control': 'public, max-age=3600, stale-while-revalidate=86400'
 					}
 				});

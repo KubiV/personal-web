@@ -191,7 +191,7 @@
 	<title>{post.title} - {siteTitle}</title>
 	<meta property="og:type" content="article" />
 	<meta property="og:title" content={post.title} />
-	<meta property="og:url" content="{effectiveOrigin}/blog/{post.slug}{$page.url.searchParams.has('lang') ? `?lang=${post.lang}` : ''}" />
+	<meta property="og:url" content="{effectiveOrigin}/blog/{post.slug}{$page.url.searchParams.has('lang') && post.lang !== 'cs' ? `?lang=${post.lang}` : ''}" />
 	<meta property="article:published_time" content={post.date} />
 	{#each authorsList as authorName}
 		<meta property="article:author" content={authorName} />
@@ -219,7 +219,7 @@
 
 	{#if post.availableLanguages && post.availableLanguages.length > 1}
 		{#each post.availableLanguages as l}
-			<link rel="alternate" hreflang={l} href="{effectiveOrigin}/blog/{post.slug}?lang={l}" />
+			<link rel="alternate" hreflang={l} href="{effectiveOrigin}/blog/{post.slug}{l === 'cs' ? '' : `?lang=${l}`}" />
 		{/each}
 		<link rel="alternate" hreflang="x-default" href="{effectiveOrigin}/blog/{post.slug}" />
 	{/if}

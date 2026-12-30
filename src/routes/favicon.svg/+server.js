@@ -55,21 +55,26 @@ export async function GET({ locals }) {
 	}
 
 	// 3. Fallback na výchozí favicon z repozitáře s dynamickým obarvením podle accentColor
-	const defaultPath = path.resolve('static/favicon-default.svg');
-	if (fs.existsSync(defaultPath)) {
-		try {
-			let svg = await fs.promises.readFile(defaultPath, 'utf-8');
-			const accentColor = subData?.accentColor || siteConfig?.theme?.accentColor || '#14A4FF';
-			svg = svg.replace(/fill="#14A4FF"/gi, `fill="${accentColor}"`);
+	const defaultCandidates = [
+		path.resolve('build/client/favicon-default.svg'),
+		path.resolve('static/favicon-default.svg')
+	];
+	for (const defaultPath of defaultCandidates) {
+		if (fs.existsSync(defaultPath)) {
+			try {
+				let svg = await fs.promises.readFile(defaultPath, 'utf-8');
+				const accentColor = subData?.accentColor || siteConfig?.theme?.accentColor || '#14A4FF';
+				svg = svg.replace(/fill="#14A4FF"/gi, `fill="${accentColor}"`);
 
-			return new Response(svg, {
-				headers: {
-					'Content-Type': 'image/svg+xml',
-					'Cache-Control': 'public, max-age=3600, stale-while-revalidate=86400'
-				}
-			});
-		} catch (err) {
-			console.error('[favicon.svg] Chyba při čtení výchozí favicon:', err);
+				return new Response(svg, {
+					headers: {
+						'Content-Type': 'image/svg+xml',
+						'Cache-Control': 'public, max-age=3600, stale-while-revalidate=86400'
+					}
+				});
+			} catch (err) {
+				console.error('[favicon.svg] Chyba při čtení výchozí favicon:', err);
+			}
 		}
 	}
 

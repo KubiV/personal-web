@@ -19,6 +19,7 @@ export async function GET({ locals }) {
 		resolveLocalAssetFile(siteConfig?.favicon?.appleTouchIcon),
 		path.join(contentDir, 'assets', 'apple-touch-icon.png'),
 		path.join(contentDir, 'assets', 'favicon.png'),
+		path.resolve('build/client/apple-touch-icon-default.png'),
 		path.resolve('static/apple-touch-icon-default.png')
 	].filter(Boolean);
 
